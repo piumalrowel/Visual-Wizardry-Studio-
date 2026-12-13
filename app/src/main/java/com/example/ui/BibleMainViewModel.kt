@@ -339,6 +339,13 @@ class BibleMainViewModel(
         }
     }
 
+    fun setGithubOwner(owner: String) {
+        viewModelScope.launch {
+            prefsRepo.setGithubOwner(owner)
+            _statusMessage.value = "GitHub repository updated"
+        }
+    }
+
     fun toggleFavorite(verse: BibleVerse) {
         viewModelScope.launch {
             val key = verse.verseKey

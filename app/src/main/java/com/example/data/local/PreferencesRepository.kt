@@ -20,7 +20,8 @@ data class UserSettings(
     val fontSizeSp: Float = 18f,
     val themeMode: ThemeMode = ThemeMode.DARK,
     val lastBookNumber: Int = 43,
-    val lastChapter: Int = 3
+    val lastChapter: Int = 3,
+    val githubOwner: String = ""
 )
 
 class PreferencesRepository(private val context: Context) {
@@ -31,6 +32,7 @@ class PreferencesRepository(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val LAST_BOOK = intPreferencesKey("last_book")
         val LAST_CHAPTER = intPreferencesKey("last_chapter")
+        val GITHUB_OWNER = stringPreferencesKey("github_owner")
     }
 
     val settingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -39,7 +41,8 @@ class PreferencesRepository(private val context: Context) {
             fontSizeSp = (prefs[Keys.FONT_SIZE_SP] ?: 18f).coerceIn(14f, 28f),
             themeMode = ThemeMode.fromCode(prefs[Keys.THEME_MODE] ?: ThemeMode.DARK.code),
             lastBookNumber = (prefs[Keys.LAST_BOOK] ?: 43).coerceIn(1, 66),
-            lastChapter = (prefs[Keys.LAST_CHAPTER] ?: 3).coerceAtLeast(1)
+            lastChapter = (prefs[Keys.LAST_CHAPTER] ?: 3).coerceAtLeast(1),
+            githubOwner = prefs[Keys.GITHUB_OWNER].orEmpty()
         )
     }
 
@@ -59,6 +62,12 @@ class PreferencesRepository(private val context: Context) {
         context.dataStore.edit {
             it[Keys.LAST_BOOK] = bookNumber.coerceIn(1, 66)
             it[Keys.LAST_CHAPTER] = chapter.coerceAtLeast(1)
+        }
+    }
+
+    suspend fun setGithubOwner(owner: String) {
+        context.dataStore.edit {
+            it[Keys.GITHUB_OWNER] = owner.trim().removePrefix("@")
         }
     }
 }

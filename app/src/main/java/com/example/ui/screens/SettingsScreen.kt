@@ -70,7 +70,8 @@ fun SettingsScreen(
     onThemeModeChange: (ThemeMode) -> Unit,
     onAuthSuccess: () -> Unit,
     onSignedOut: () -> Unit,
-    onOpenAbout: () -> Unit
+    onOpenAbout: () -> Unit,
+    onOpenDownload: () -> Unit
 ) {
     val lang = settings.language
     val context = LocalContext.current
@@ -398,6 +399,12 @@ fun SettingsScreen(
                             modifier = Modifier.fillMaxWidth().testTag("settings_open_about")
                         ) {
                             Text(if (lang == BibleLanguage.SINHALA) "සම්පූර්ණ තොරතුරු බලන්න" else "App Information & Credits")
+                        }
+                        OutlinedButton(
+                            onClick = onOpenDownload,
+                            modifier = Modifier.fillMaxWidth().testTag("settings_open_download")
+                        ) {
+                            Text(if (lang == BibleLanguage.SINHALA) "APK බාගත කිරීම සහ යාවත්කාලීන" else "APK Download & GitHub Releases")
                         }
                     }
                 }

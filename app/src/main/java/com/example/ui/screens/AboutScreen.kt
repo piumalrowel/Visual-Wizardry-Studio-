@@ -31,6 +31,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -57,7 +58,8 @@ import com.example.ui.theme.uiFontFor
 @Composable
 fun AboutScreen(
     language: BibleLanguage,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenDownload: (() -> Unit)? = null
 ) {
     Scaffold(
         topBar = {
@@ -211,6 +213,17 @@ fun AboutScreen(
                                 style = MaterialTheme.typography.bodySmall.copy(lineHeight = 20.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                        }
+                    }
+                }
+
+                if (onOpenDownload != null) {
+                    item {
+                        OutlinedButton(
+                            onClick = onOpenDownload,
+                            modifier = Modifier.fillMaxWidth().testTag("about_open_download")
+                        ) {
+                            Text(if (language == BibleLanguage.SINHALA) "APK බාගත කිරීම සහ යාවත්කාලීන" else "APK Download & GitHub Releases")
                         }
                     }
                 }

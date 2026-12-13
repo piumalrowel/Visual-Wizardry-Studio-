@@ -12,6 +12,7 @@ object AppRoutes {
     const val JESUS_CHRIST = "jesus_christ?tab={tab}"
     const val JESUS_STORY = "jesus_story/{storyId}"
     const val ABOUT = "about"
+    const val DOWNLOAD = "download"
 
     fun jesusChristRoute(tab: Int = 0): String = "jesus_christ?tab=$tab"
     fun jesusStoryRoute(storyId: String): String = "jesus_story/$storyId"

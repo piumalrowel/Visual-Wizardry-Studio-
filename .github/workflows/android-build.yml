@@ -1,0 +1,212 @@
+name: Android Release APK & GitHub Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Release version name (e.g. 1.1.0)"
+        required: false
+        default: "1.1.0"
+        type: string
+      create_release:
+        description: "Publish a GitHub Release with the APK attached"
+        required: false
+        default: false
+        type: boolean
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-release-apk:
+    name: Build & Verify Release APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x ./gradlew
+
+      - name: Resolve version metadata
+        id: meta
+        shell: bash
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            RAW_TAG="${GITHUB_REF_NAME}"
+            VERSION_NAME="${RAW_TAG#v}"
+            TAG_NAME="${RAW_TAG}"
+            SHOULD_RELEASE="true"
+          else
+            VERSION_NAME="${{ inputs.version_name }}"
+            if [[ -z "$VERSION_NAME" ]]; then
+              VERSION_NAME="1.1.0"
+            fi
+            TAG_NAME="v${VERSION_NAME}"
+            SHOULD_RELEASE="${{ inputs.create_release }}"
+          fi
+
+          # Compute monotonic integer versionCode from semver (M*10000 + m*100 + p) + fallback
+          CLEAN_VER="${VERSION_NAME%%-*}"
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$CLEAN_VER"
+          if [[ "$MAJOR" =~ ^[0-9]+$ && "$MINOR" =~ ^[0-9]+$ && "$PATCH" =~ ^[0-9]+$ ]]; then
+            VERSION_CODE=$(( MAJOR * 10000 + MINOR * 100 + PATCH ))
+          else
+            VERSION_CODE=$(( 100 + GITHUB_RUN_NUMBER ))
+          fi
+          if (( VERSION_CODE < 2 )); then
+            VERSION_CODE=2
+          fi
+
+          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "should_release=${SHOULD_RELEASE}" >> "$GITHUB_OUTPUT"
+
+      - name: Run Android unit tests
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
+
+      - name: Validate Android signing secrets
+        id: check_secrets
+        shell: bash
+        env:
+          HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+          HAS_STORE_PASS: ${{ secrets.STORE_PASSWORD != '' }}
+          HAS_KEY_PASS: ${{ secrets.KEY_PASSWORD != '' }}
+        run: |
+          if [[ "$HAS_KEYSTORE" != "true" || "$HAS_STORE_PASS" != "true" || "$HAS_KEY_PASS" != "true" ]]; then
+            echo "::error title=Missing Signing Secrets::Configure ANDROID_KEYSTORE_BASE64, STORE_PASSWORD, and KEY_PASSWORD in GitHub Repository Settings > Secrets and variables > Actions (key alias must be 'upload')."
+            exit 1
+          fi
+
+      - name: Decode release keystore & optional Firebase config
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > "${{ github.workspace }}/my-upload-key.jks"
+          if [[ -n "$GOOGLE_SERVICES_JSON_BASE64" ]]; then
+            echo "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '\n\r ' | base64 --decode > "${{ github.workspace }}/app/google-services.json"
+          fi
+
+      - name: Build signed Release APK
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          ./gradlew :app:assembleRelease \
+            -PappVersionName="${{ steps.meta.outputs.version_name }}" \
+            -PappVersionCode="${{ steps.meta.outputs.version_code }}" \
+            --stacktrace
+
+      - name: Package & verify signed Release APK
+        id: pkg
+        shell: bash
+        run: |
+          mkdir -p release
+          APK_SOURCE=$(find app/build/outputs/apk/release -maxdepth 1 -name "*.apk" | head -n 1)
+          if [[ -z "$APK_SOURCE" || ! -f "$APK_SOURCE" ]]; then
+            echo "::error title=APK Not Found::Gradle completed without producing a release APK in app/build/outputs/apk/release."
+            exit 1
+          fi
+
+          APK_NAME="HolyBible-Sinhala-English-v${{ steps.meta.outputs.version_name }}.apk"
+          APK_DEST="release/${APK_NAME}"
+          cp "$APK_SOURCE" "$APK_DEST"
+
+          # Verify APK v1/v2/v3 signature with Android SDK apksigner
+          APKSIGNER=$(find "${ANDROID_HOME}/build-tools" -name "apksigner" | sort -V | tail -n 1)
+          if [[ -n "$APKSIGNER" ]]; then
+            "$APKSIGNER" verify --verbose --print-certs "$APK_DEST"
+          else
+            echo "::warning::apksigner not found in ANDROID_HOME/build-tools; skipping apksigner verify."
+          fi
+
+          sha256sum "$APK_DEST" > "${APK_DEST}.sha256"
+          SHA256=$(awk '{print $1}' "${APK_DEST}.sha256")
+          SIZE_BYTES=$(stat -c%s "$APK_DEST")
+          SIZE_MB=$(awk "BEGIN {printf \"%.2f\", ${SIZE_BYTES}/1048576}")
+
+          echo "apk_path=${APK_DEST}" >> "$GITHUB_OUTPUT"
+          echo "sha_path=${APK_DEST}.sha256" >> "$GITHUB_OUTPUT"
+          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "size_mb=${SIZE_MB}" >> "$GITHUB_OUTPUT"
+          echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
+
+      - name: Clean up temporary keystore
+        if: always()
+        run: rm -f "${{ github.workspace }}/my-upload-key.jks"
+
+      - name: Upload APK & checksum as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HolyBible-Release-APK-v${{ steps.meta.outputs.version_name }}
+          path: release/*
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: steps.meta.outputs.should_release == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag_name }}
+          name: "Holy Bible – Sinhala & English v${{ steps.meta.outputs.version_name }}"
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          body: |
+            ## Holy Bible – Sinhala & English (`v${{ steps.meta.outputs.version_name }}`)
+
+            Offline-first bilingual Android Bible (Sinhala SROV & English KJV — all 66 books), **JESUS CHRIST – යේසුස් වහන්සේ** stories & Words of Jesus, Audio Bible, Daily Devotionals, Reading Plans, and optional Google Cloud Sync.
+
+            ### APK Details
+            - **APK File:** `${{ steps.pkg.outputs.apk_name }}`
+            - **Version:** `v${{ steps.meta.outputs.version_name }}` (code `${{ steps.meta.outputs.version_code }}`)
+            - **File Size:** `${{ steps.pkg.outputs.size_mb }} MB`
+            - **Minimum Android:** Android 7.0+ (API 24 — supports Android 8.0 and newer)
+            - **SHA-256:** `${{ steps.pkg.outputs.sha256 }}`
+
+            ### Direct Download
+            Tap **`${{ steps.pkg.outputs.apk_name }}`** under **Assets** below to download and install directly on Android.
+
+            ---
+            Created & Designed by **Visual Wizardry Studio** | © Visual Wizardry Studio
+          files: |
+            ${{ steps.pkg.outputs.apk_path }}
+            ${{ steps.pkg.outputs.sha_path }}
+
+      - name: Write Build Status Summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Android Release Build Summary"
+            echo ""
+            if [[ "${{ job.status }}" == "success" ]]; then
+              echo "- **Status:** ✅ Success"
+              echo "- **App:** Holy Bible – Sinhala & English"
+              echo "- **Version:** \`v${{ steps.meta.outputs.version_name }}\` (code \`${{ steps.meta.outputs.version_code }}\`)"
+              echo "- **APK:** \`${{ steps.pkg.outputs.apk_name }}\` (${{ steps.pkg.outputs.size_mb }} MB)"
+              echo "- **SHA-256:** \`${{ steps.pkg.outputs.sha256 }}\`"
+              if [[ "${{ steps.meta.outputs.should_release }}" == "true" ]]; then
+                echo "- **GitHub Release:** Published tag \`${{ steps.meta.outputs.tag_name }}\`"
+              fi
+            else
+              echo "- **Status:** ❌ Build Failed — expand the failed step above for detailed Gradle or signing diagnostics."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

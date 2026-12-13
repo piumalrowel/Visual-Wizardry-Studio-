@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Holy Bible – Sinhala &amp; English | Download Android APK</title>
+  <meta name="description" content="Download Holy Bible – Sinhala & English APK. Complete 66-book offline Sinhala (SROV) and English (KJV) Bible with Jesus Christ stories, Words of Jesus, Audio Bible, and Daily Devotionals." />
+  <link rel="icon" href="assets/app_icon_fg.jpg" />
+  <style>
+    :root {
+      --navy-bg: #091326;
+      --navy-surface: #0f1d36;
+      --navy-card: #162747;
+      --navy-border: #2e4775;
+      --gold: #d4af37;
+      --gold-bright: #f3d97c;
+      --gold-dark: #1f1600;
+      --ivory: #f6f1e7;
+      --mist: #b3c0d4;
+      --ok: #38b27b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Sinhala", sans-serif;
+      background: radial-gradient(circle at top center, #14274b 0%, var(--navy-bg) 55%);
+      color: var(--ivory);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 28px 18px 48px;
+    }
+    .hero {
+      background: linear-gradient(145deg, rgba(22, 39, 71, 0.94), rgba(9, 19, 38, 0.96));
+      border: 1px solid rgba(212, 175, 55, 0.42);
+      border-radius: 26px;
+      padding: 32px 26px;
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 28px;
+      align-items: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    @media (max-width: 820px) {
+      .hero { grid-template-columns: 1fr; padding: 24px 18px; }
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+    .logo {
+      width: 74px;
+      height: 74px;
+      border-radius: 20px;
+      border: 2px solid var(--gold);
+      object-fit: cover;
+      box-shadow: 0 8px 24px rgba(212, 175, 55, 0.25);
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(212, 175, 55, 0.14);
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      color: var(--gold-bright);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    h1 {
+      font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+      color: var(--ivory);
+      line-height: 1.18;
+    }
+    .subtitle {
+      color: var(--mist);
+      margin-top: 10px;
+      font-size: 1rem;
+    }
+    .specs-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 20px 0;
+    }
+    .spec-box {
+      background: rgba(15, 29, 54, 0.9);
+      border: 1px solid var(--navy-border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .spec-label {
+      font-size: 11px;
+      color: var(--mist);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .spec-value {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gold-bright);
+      margin-top: 2px;
+      word-break: break-word;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-top: 16px;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: linear-gradient(135deg, var(--gold), #b98f1e);
+      color: var(--gold-dark);
+      font-weight: 800;
+      font-size: 1rem;
+      padding: 14px 24px;
+      border-radius: 14px;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      min-height: 50px;
+      box-shadow: 0 10px 26px rgba(212, 175, 55, 0.28);
+      transition: transform 0.15s ease;
+    }
+    .btn-primary:hover { transform: translateY(-1px); }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      color: var(--gold-bright);
+      border: 1px solid var(--gold);
+      font-weight: 600;
+      font-size: 0.94rem;
+      padding: 13px 18px;
+      border-radius: 14px;
+      text-decoration: none;
+      min-height: 48px;
+    }
+    .repo-bar {
+      margin-top: 14px;
+      background: rgba(9, 19, 38, 0.72);
+      border: 1px solid var(--navy-border);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 13px;
+      color: var(--mist);
+    }
+    .repo-bar form {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .repo-bar input {
+      flex: 1;
+      min-width: 190px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--navy-border);
+      background: var(--navy-surface);
+      color: var(--ivory);
+      font-size: 14px;
+    }
+    .repo-bar button {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--gold);
+      background: rgba(212, 175, 55, 0.16);
+      color: var(--gold-bright);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .hero-artwork {
+      position: relative;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      aspect-ratio: 4 / 5;
+      background: var(--navy-surface);
+    }
+    .hero-artwork img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .hero-artwork-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 40%, rgba(9, 19, 38, 0.94) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 20px;
+    }
+    .section {
+      margin-top: 34px;
+    }
+    .section-title {
+      font-size: 1.35rem;
+      color: var(--gold-bright);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .screens-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .screen-card {
+      background: var(--navy-surface);
+      border: 1px solid var(--navy-border);
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .screen-card img {
+      width: 100%;
+      height: 170px;
+      object-fit: cover;
+      display: block;
+    }
+    .screen-card-body {
+      padding: 14px 16px;
+    }
+    .screen-card-body h3 {
+      color: var(--gold-bright);
+      font-size: 1rem;
+      margin-bottom: 4px;
+    }
+    .screen-card-body p {
+      color: var(--mist);
+      font-size: 0.88rem;
+    }
+    .steps-card {
+      background: var(--navy-surface);
+      border: 1px solid var(--navy-border);
+      border-radius: 20px;
+      padding: 22px;
+    }
+    .steps-list {
+      list-style: none;
+      display: grid;
+      gap: 12px;
+    }
+    .steps-list li {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--gold);
+      color: var(--gold-dark);
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-size: 14px;
+    }
+    .status-note {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--ok);
+    }
+    .status-note.warn { color: var(--gold-bright); }
+    footer {
+      margin-top: 42px;
+      padding-top: 20px;
+      border-top: 1px solid var(--navy-border);
+      text-align: center;
+      color: var(--mist);
+      font-size: 0.9rem;
+    }
+    footer strong { color: var(--gold-bright); }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="hero">
+      <div>
+        <div class="brand-row">
+          <img class="logo" src="assets/app_icon_fg.jpg" alt="Holy Bible Logo" />
+          <div>
+            <span class="badge">Official Android APK</span>
+            <h1>Holy Bible – Sinhala &amp; English</h1>
+          </div>
+        </div>
+        <p class="subtitle">
+          Read all 66 books offline in Sinhala (SROV) and English (KJV). Features the dedicated
+          <strong>JESUS CHRIST – යේසුස් වහන්සේ</strong> section, Words of Jesus, Audio Bible,
+          Daily Devotionals, Reading Plans, and optional Google Cloud Sync.
+        </p>
+
+        <div class="specs-grid">
+          <div class="spec-box">
+            <div class="spec-label">Latest Version</div>
+            <div class="spec-value" id="latest-version">Checking GitHub...</div>
+          </div>
+          <div class="spec-box">
+            <div class="spec-label">APK File Size</div>
+            <div class="spec-value" id="apk-size">Checking GitHub...</div>
+          </div>
+          <div class="spec-box">
+            <div class="spec-label">Minimum Android</div>
+            <div class="spec-value">Android 7.0+ (API 24) · Supports 8.0+</div>
+          </div>
+          <div class="spec-box">
+            <div class="spec-label">Package ID</div>
+            <div class="spec-value">com.aistudio.holybible.qrzvkm</div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <a id="download-apk-btn" class="btn-primary" href="#" rel="noopener noreferrer">
+            Download Latest APK
+          </a>
+          <a id="all-releases-btn" class="btn-secondary" href="#" rel="noopener noreferrer">
+            All Versions &amp; Release Notes
+          </a>
+        </div>
+
+        <p id="release-status" class="status-note warn"></p>
+
+        <div class="repo-bar">
+          <div>
+            <strong>GitHub Repository Source:</strong>
+            <span id="repo-display">Not configured (auto-detected on GitHub Pages)</span>
+          </div>
+          <form id="repo-form">
+            <input
+              id="owner-input"
+              type="text"
+              placeholder="Enter your GitHub username (e.g. yourname)"
+              aria-label="GitHub username"
+            />
+            <button type="submit">Load Real Release</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="hero-artwork">
+        <img src="assets/img_jesus_hero.jpg" alt="Holy Bible Jesus Christ Artwork" />
+        <div class="hero-artwork-overlay">
+          <span class="badge">Word of God • ශුද්ධ බයිබලය</span>
+          <strong>66 Books Complete Offline</strong>
+          <span style="color: var(--mist); font-size: 13px;">
+            31,102 English KJV verses &amp; 31,087 Sinhala SROV verses bundled locally.
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">App Showcase &amp; Screenshots</h2>
+      <div class="screens-grid">
+        <article class="screen-card">
+          <img src="assets/img_home_hero.jpg" alt="Home and Daily Verse Screen" />
+          <div class="screen-card-body">
+            <h3>Bilingual Home &amp; Reader</h3>
+            <p>Instant switching between English KJV and Sinhala SROV across all 66 books offline.</p>
+          </div>
+        </article>
+        <article class="screen-card">
+          <img src="assets/img_jesus_hero.jpg" alt="Jesus Christ Section" />
+          <div class="screen-card-body">
+            <h3>JESUS CHRIST – යේසුස් වහන්සේ</h3>
+            <p>10 structured categories from Birth to Second Coming plus Words of Jesus across 8 themes.</p>
+          </div>
+        </article>
+        <article class="screen-card">
+          <img src="assets/img_jesus_stories.jpg" alt="Jesus Christ Bible Stories" />
+          <div class="screen-card-body">
+            <h3>Bilingual Stories &amp; References</h3>
+            <p>Full scripture passages separated clearly from Sinhala &amp; English explanations and history.</p>
+          </div>
+        </article>
+        <article class="screen-card">
+          <img src="assets/img_devotional_banner.jpg" alt="Daily Devotional and Audio Bible" />
+          <div class="screen-card-body">
+            <h3>Devotional &amp; Audio Bible</h3>
+            <p>Daily reflections, prayers, reading plans, verse highlights, and streaming chapter audio.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">How to Install the Android APK</h2>
+      <div class="steps-card">
+        <ol class="steps-list">
+          <li>
+            <span class="step-num">1</span>
+            <div>
+              <strong>Download the Signed APK</strong>
+              <p style="color: var(--mist); font-size: 0.92rem;">
+                Tap <em>Download Latest APK</em> above to download the signed release file directly from GitHub Releases.
+              </p>
+            </div>
+          </li>
+          <li>
+            <span class="step-num">2</span>
+            <div>
+              <strong>Allow Installation from Browser / Files</strong>
+              <p style="color: var(--mist); font-size: 0.92rem;">
+                Open the downloaded <code>.apk</code> file on your Android device (Android 8.0 or newer). If prompted, tap <em>Settings</em> and enable <em>Allow from this source</em>.
+              </p>
+            </div>
+          </li>
+          <li>
+            <span class="step-num">3</span>
+            <div>
+              <strong>Install &amp; Read Offline</strong>
+              <p style="color: var(--mist); font-size: 0.92rem;">
+                Tap <em>Install</em>. Once opened, all 66 Sinhala and English books and the entire Jesus Christ library work immediately offline.
+              </p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <footer>
+      <p><strong>Holy Bible – Sinhala &amp; English</strong></p>
+      <p>Created &amp; Designed by: <strong>Visual Wizardry Studio</strong></p>
+      <p>&copy; Visual Wizardry Studio</p>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const REPO_NAME = "holy-bible-sinhala-english";
+      // Optional: replace "" with your GitHub username before pushing, or leave "" to auto-detect on *.github.io
+      const DEFAULT_GITHUB_OWNER = "";
+
+      const params = new URLSearchParams(window.location.search);
+      const paramOwner = (params.get("owner") || "").trim();
+      const host = window.location.hostname || "";
+      const hostOwner = host.endsWith(".github.io") ? host.split(".")[0] : "";
+      const savedOwner = (localStorage.getItem("hb_github_owner") || "").trim();
+
+      let currentOwner = paramOwner || hostOwner || DEFAULT_GITHUB_OWNER || savedOwner;
+
+      const versionEl = document.getElementById("latest-version");
+      const sizeEl = document.getElementById("apk-size");
+      const downloadBtn = document.getElementById("download-apk-btn");
+      const allReleasesBtn = document.getElementById("all-releases-btn");
+      const statusEl = document.getElementById("release-status");
+      const repoDisplayEl = document.getElementById("repo-display");
+      const ownerInput = document.getElementById("owner-input");
+      const repoForm = document.getElementById("repo-form");
+
+      function setUnconfiguredState() {
+        versionEl.textContent = "Set GitHub Username";
+        sizeEl.textContent = "Awaiting Repo Owner";
+        repoDisplayEl.textContent = "Enter your GitHub username below to connect live GitHub Releases";
+        downloadBtn.href = "#repo-form";
+        allReleasesBtn.href = "#repo-form";
+        statusEl.className = "status-note warn";
+        statusEl.textContent = "Tip: Once hosted on GitHub Pages (<username>.github.io/" + REPO_NAME + "), this page detects your repository automatically.";
+      }
+
+      async function loadLatestRelease(owner) {
+        if (!owner) {
+          setUnconfiguredState();
+          return;
+        }
+        ownerInput.value = owner;
+        const repoSlug = owner + "/" + REPO_NAME;
+        const releasesPageUrl = "https://github.com/" + repoSlug + "/releases";
+        const latestReleasePageUrl = "https://github.com/" + repoSlug + "/releases/latest";
+
+        repoDisplayEl.textContent = repoSlug;
+        allReleasesBtn.href = releasesPageUrl;
+        downloadBtn.href = latestReleasePageUrl;
+        versionEl.textContent = "Loading...";
+        sizeEl.textContent = "Loading...";
+        statusEl.className = "status-note warn";
+        statusEl.textContent = "Fetching latest release from GitHub API...";
+
+        try {
+          const resp = await fetch("https://api.github.com/repos/" + repoSlug + "/releases/latest", {
+            headers: { "Accept": "application/vnd.github+json" }
+          });
+          if (!resp.ok) {
+            throw new Error("GitHub API returned " + resp.status);
+          }
+          const release = await resp.json();
+          const apkAsset = (release.assets || []).find(function (a) {
+            return a.name && a.name.toLowerCase().endsWith(".apk");
+          });
+
+          versionEl.textContent = release.tag_name || release.name || "Published";
+          if (apkAsset && apkAsset.browser_download_url) {
+            downloadBtn.href = apkAsset.browser_download_url;
+            downloadBtn.textContent = "Download APK (" + (release.tag_name || "Latest") + ")";
+            sizeEl.textContent = (apkAsset.size / 1048576).toFixed(2) + " MB";
+            statusEl.className = "status-note";
+            statusEl.textContent = "Verified GitHub Release asset ready: " + apkAsset.name;
+          } else {
+            sizeEl.textContent = "See GitHub Releases";
+            downloadBtn.href = release.html_url || latestReleasePageUrl;
+            statusEl.className = "status-note warn";
+            statusEl.textContent = "Release found, but no .apk asset was attached yet. Check GitHub Actions.";
+          }
+        } catch (err) {
+          versionEl.textContent = "Not Published Yet";
+          sizeEl.textContent = "Pending Build";
+          downloadBtn.href = releasesPageUrl;
+          statusEl.className = "status-note warn";
+          statusEl.textContent = "No published GitHub Release found yet for " + repoSlug + ". Run the Android Build workflow or push tag v1.1.0 first.";
+        }
+      }
+
+      repoForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const entered = ownerInput.value.trim().replace(/^@/, "");
+        if (!entered) return;
+        localStorage.setItem("hb_github_owner", entered);
+        currentOwner = entered;
+        loadLatestRelease(entered);
+      });
+
+      loadLatestRelease(currentOwner);
+    })();
+  </script>
+</body>
+</html>

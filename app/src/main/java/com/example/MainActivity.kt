@@ -88,6 +88,7 @@ import com.example.ui.screens.AudioBibleScreen
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.BibleReaderScreen
 import com.example.ui.screens.DevotionalScreen
+import com.example.ui.screens.DownloadScreen
 import com.example.ui.screens.FavoritesScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.JesusChristScreen
@@ -492,7 +493,8 @@ private fun HolyBibleMainShell(
                                 onSignedOut = {
                                     onSignedOut()
                                 },
-                                onOpenAbout = { navController.navigate(AppRoutes.ABOUT) }
+                                onOpenAbout = { navController.navigate(AppRoutes.ABOUT) },
+                                onOpenDownload = { navController.navigate(AppRoutes.DOWNLOAD) }
                             )
                         }
 
@@ -577,6 +579,16 @@ private fun HolyBibleMainShell(
                         composable(AppRoutes.ABOUT) {
                             AboutScreen(
                                 language = settings.language,
+                                onBack = { navController.popBackStack() },
+                                onOpenDownload = { navController.navigate(AppRoutes.DOWNLOAD) }
+                            )
+                        }
+
+                        composable(AppRoutes.DOWNLOAD) {
+                            DownloadScreen(
+                                language = settings.language,
+                                githubOwner = settings.githubOwner,
+                                onSaveGithubOwner = viewModel::setGithubOwner,
                                 onBack = { navController.popBackStack() }
                             )
                         }
