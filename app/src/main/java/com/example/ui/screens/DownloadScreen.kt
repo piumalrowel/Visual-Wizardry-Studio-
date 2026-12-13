@@ -26,8 +26,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Android
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SystemUpdateAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -35,6 +38,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -59,6 +63,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -76,8 +81,6 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
 
-private const val REPO_NAME = "holy-bible-sinhala-english"
-
 private sealed interface ReleaseLookupState {
     data object Unconfigured : ReleaseLookupState
     data object Loading : ReleaseLookupState
@@ -88,7 +91,11 @@ private sealed interface ReleaseLookupState {
         val releasePageUrl: String,
         val fileSizeLabel: String
     ) : ReleaseLookupState
-    data class Error(val message: String, val fallbackReleasesUrl: String) : ReleaseLookupState
+    data class Error(
+        val message: String,
+        val fallbackDirectApkUrl: String,
+        val fallbackReleasesUrl: String
+    ) : ReleaseLookupState
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -96,25 +103,51 @@ private sealed interface ReleaseLookupState {
 fun DownloadScreen(
     language: BibleLanguage,
     githubOwner: String,
+    customApkUrl: String,
     onSaveGithubOwner: (String) -> Unit,
+    onSaveCustomApkUrl: (String) -> Unit,
+    onCopyText: (String) -> Unit,
+    onShareText: (String) -> Unit,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
-    var ownerDraft by remember(githubOwner) { mutableStateOf(githubOwner) }
+    val defaultOwner = stringResource(id = R.string.github_repo_owner).trim()
+    val repoName = stringResource(id = R.string.github_repo_name).trim().ifEmpty { "holy-bible-sinhala-english" }
+    val effectiveOwner = githubOwner.trim().ifEmpty { defaultOwner }.removePrefix("@")
+
+    var ownerDraft by remember(effectiveOwner) { mutableStateOf(effectiveOwner) }
+    var customUrlDraft by remember(customApkUrl) { mutableStateOf(customApkUrl) }
     var refreshNonce by remember { mutableIntStateOf(0) }
     var lookupState by remember { mutableStateOf<ReleaseLookupState>(ReleaseLookupState.Unconfigured) }
 
-    LaunchedEffect(githubOwner, refreshNonce) {
-        val cleanOwner = githubOwner.trim().removePrefix("@")
-        if (cleanOwner.isEmpty()) {
+    LaunchedEffect(effectiveOwner, repoName, refreshNonce) {
+        if (effectiveOwner.isEmpty()) {
             lookupState = ReleaseLookupState.Unconfigured
             return@LaunchedEffect
         }
         lookupState = ReleaseLookupState.Loading
-        lookupState = fetchLatestGithubRelease(cleanOwner)
+        lookupState = fetchLatestGithubRelease(effectiveOwner, repoName)
+    }
+
+    val directGithubLatestApkUrl = remember(effectiveOwner, repoName, customApkUrl, lookupState) {
+        when {
+            customApkUrl.isNotBlank() -> customApkUrl.trim()
+            lookupState is ReleaseLookupState.Loaded -> {
+                val st = lookupState as ReleaseLookupState.Loaded
+                st.apkDownloadUrl ?: "https://github.com/$effectiveOwner/$repoName/releases/latest/download/HolyBible-Sinhala-English-latest.apk"
+            }
+            effectiveOwner.isNotBlank() ->
+                "https://github.com/$effectiveOwner/$repoName/releases/latest/download/HolyBible-Sinhala-English-latest.apk"
+            else -> ""
+        }
+    }
+
+    val releasesPageUrl = remember(effectiveOwner, repoName) {
+        if (effectiveOwner.isNotBlank()) "https://github.com/$effectiveOwner/$repoName/releases" else ""
     }
 
     fun openUrl(url: String) {
+        if (url.isBlank()) return
         runCatching {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             context.startActivity(intent)
@@ -126,7 +159,7 @@ fun DownloadScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = if (language == BibleLanguage.SINHALA) "APK බාගත කිරීම" else "Download Android APK",
+                        text = if (language == BibleLanguage.SINHALA) "GitHub APK බාගත කිරීම" else "GitHub APK Download",
                         style = MaterialTheme.typography.titleLarge.copy(fontFamily = uiFontFor(language))
                     )
                 },
@@ -201,7 +234,7 @@ fun DownloadScreen(
                                     value = when (val st = lookupState) {
                                         is ReleaseLookupState.Loaded -> st.tagName
                                         ReleaseLookupState.Loading -> "Checking..."
-                                        ReleaseLookupState.Unconfigured -> "Set GitHub User"
+                                        ReleaseLookupState.Unconfigured -> if (customApkUrl.isNotBlank()) "Direct Link" else "Set GitHub User"
                                         is ReleaseLookupState.Error -> "Not Found"
                                     },
                                     modifier = Modifier.weight(1f)
@@ -226,12 +259,12 @@ fun DownloadScreen(
                     }
                 }
 
-                // 2. GitHub Repository & Real Release Download Card
+                // 2. Active GitHub APK Download Link Card
                 item {
                     Card(
                         shape = RoundedCornerShape(18.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -247,12 +280,12 @@ fun DownloadScreen(
                                     Icon(Icons.Default.SystemUpdateAlt, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "GitHub Release APK Download",
+                                        text = "GitHub APK Download Link",
                                         style = MaterialTheme.typography.titleMedium,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 }
-                                if (githubOwner.isNotBlank()) {
+                                if (effectiveOwner.isNotBlank()) {
                                     IconButton(
                                         onClick = { refreshNonce++ },
                                         modifier = Modifier.testTag("download_refresh_button")
@@ -262,12 +295,119 @@ fun DownloadScreen(
                                 }
                             }
 
+                            if (directGithubLatestApkUrl.isNotBlank()) {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(
+                                            text = "Active Direct GitHub APK URL",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        Text(
+                                            text = directGithubLatestApkUrl,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                }
+
+                                Button(
+                                    onClick = { openUrl(directGithubLatestApkUrl) },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.primary,
+                                        contentColor = MaterialTheme.colorScheme.onPrimary
+                                    ),
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(50.dp)
+                                        .testTag("download_apk_button")
+                                ) {
+                                    Icon(Icons.Default.Download, contentDescription = null)
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    val btnLabel = when (val st = lookupState) {
+                                        is ReleaseLookupState.Loaded -> "Download APK (${st.tagName} • ${st.fileSizeLabel})"
+                                        else -> "Download Latest APK from GitHub"
+                                    }
+                                    Text(text = btnLabel)
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    OutlinedButton(
+                                        onClick = { onCopyText(directGithubLatestApkUrl) },
+                                        modifier = Modifier.weight(1f).testTag("download_copy_link")
+                                    ) {
+                                        Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Copy Link")
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            onShareText(
+                                                "Download ${StudioBranding.APP_TITLE} Android APK:\n$directGithubLatestApkUrl"
+                                            )
+                                        },
+                                        modifier = Modifier.weight(1f).testTag("download_share_link")
+                                    ) {
+                                        Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Share Link")
+                                    }
+                                }
+
+                                if (releasesPageUrl.isNotBlank()) {
+                                    OutlinedButton(
+                                        onClick = { openUrl(releasesPageUrl) },
+                                        modifier = Modifier.fillMaxWidth().testTag("download_all_releases_button")
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text("All Versions & Release Notes")
+                                    }
+                                }
+                            } else {
+                                Text(
+                                    text = "Configure your GitHub username or paste your GitHub Release APK link below to activate one-tap downloads.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            when (val st = lookupState) {
+                                ReleaseLookupState.Loading -> {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                        Text("Checking GitHub Releases API...", style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                                is ReleaseLookupState.Error -> {
+                                    Text(
+                                        text = st.message,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                                else -> Unit
+                            }
+
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+
                             OutlinedTextField(
                                 value = ownerDraft,
                                 onValueChange = { ownerDraft = it },
                                 label = { Text("GitHub Username") },
                                 placeholder = { Text("e.g. your-github-username") },
-                                supportingText = { Text("Repository: <username>/$REPO_NAME") },
+                                supportingText = { Text("Builds: github.com/<username>/$repoName/releases/latest/download/HolyBible-Sinhala-English-latest.apk") },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth().testTag("download_github_owner_input")
                             )
@@ -277,72 +417,39 @@ fun DownloadScreen(
                                 enabled = ownerDraft.isNotBlank(),
                                 modifier = Modifier.fillMaxWidth().testTag("download_save_owner_button")
                             ) {
-                                Text("Save GitHub Repository & Check Latest APK")
+                                Text("Connect GitHub Repository")
                             }
 
-                            when (val st = lookupState) {
-                                ReleaseLookupState.Unconfigured -> {
-                                    Text(
-                                        text = "Enter your GitHub username above to connect directly to your GitHub Releases APK download.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                            OutlinedTextField(
+                                value = customUrlDraft,
+                                onValueChange = { customUrlDraft = it },
+                                label = { Text("Or Direct GitHub APK / Release URL") },
+                                placeholder = { Text("https://github.com/.../releases/latest/download/...apk") },
+                                leadingIcon = { Icon(Icons.Default.Link, contentDescription = null) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth().testTag("download_custom_url_input")
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = { onSaveCustomApkUrl(customUrlDraft) },
+                                    enabled = customUrlDraft.startsWith("https://"),
+                                    modifier = Modifier.weight(1f).testTag("download_save_custom_url_button")
+                                ) {
+                                    Text("Save Direct Link")
                                 }
-                                ReleaseLookupState.Loading -> {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                                        Text("Fetching live release metadata from GitHub...", style = MaterialTheme.typography.bodySmall)
-                                    }
-                                }
-                                is ReleaseLookupState.Loaded -> {
-                                    val targetUrl = st.apkDownloadUrl ?: st.releasePageUrl
-                                    Button(
-                                        onClick = { openUrl(targetUrl) },
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = MaterialTheme.colorScheme.primary,
-                                            contentColor = MaterialTheme.colorScheme.onPrimary
-                                        ),
-                                        shape = RoundedCornerShape(14.dp),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(50.dp)
-                                            .testTag("download_apk_button")
-                                    ) {
-                                        Icon(Icons.Default.Download, contentDescription = null)
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(
-                                            text = if (st.apkDownloadUrl != null) {
-                                                "Download APK (${st.tagName} • ${st.fileSizeLabel})"
-                                            } else {
-                                                "Open Release ${st.tagName} on GitHub"
-                                            }
-                                        )
-                                    }
+                                if (customApkUrl.isNotBlank()) {
                                     OutlinedButton(
-                                        onClick = { openUrl("https://github.com/${githubOwner.trim()}/$REPO_NAME/releases") },
-                                        modifier = Modifier.fillMaxWidth()
+                                        onClick = {
+                                            customUrlDraft = ""
+                                            onSaveCustomApkUrl("")
+                                        },
+                                        modifier = Modifier.weight(0.6f)
                                     ) {
-                                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text("All Versions & Release Notes")
-                                    }
-                                }
-                                is ReleaseLookupState.Error -> {
-                                    Text(
-                                        text = st.message,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.error
-                                    )
-                                    OutlinedButton(
-                                        onClick = { openUrl(st.fallbackReleasesUrl) },
-                                        modifier = Modifier.fillMaxWidth().testTag("download_open_releases_fallback")
-                                    ) {
-                                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text("Open GitHub Releases Page")
+                                        Text("Clear")
                                     }
                                 }
                             }
@@ -469,9 +576,10 @@ private fun PreviewArtCard(
     }
 }
 
-private suspend fun fetchLatestGithubRelease(owner: String): ReleaseLookupState = withContext(Dispatchers.IO) {
-    val slug = "$owner/$REPO_NAME"
+private suspend fun fetchLatestGithubRelease(owner: String, repoName: String): ReleaseLookupState = withContext(Dispatchers.IO) {
+    val slug = "$owner/$repoName"
     val fallbackUrl = "https://github.com/$slug/releases"
+    val fallbackDirectUrl = "https://github.com/$slug/releases/latest/download/HolyBible-Sinhala-English-latest.apk"
     try {
         val conn = (URL("https://api.github.com/repos/$slug/releases/latest").openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
@@ -484,6 +592,7 @@ private suspend fun fetchLatestGithubRelease(owner: String): ReleaseLookupState 
         if (code != HttpURLConnection.HTTP_OK) {
             return@withContext ReleaseLookupState.Error(
                 message = "No published GitHub Release found yet for $slug (HTTP $code). Run the Android Build workflow or push a v* tag on GitHub.",
+                fallbackDirectApkUrl = fallbackDirectUrl,
                 fallbackReleasesUrl = fallbackUrl
             )
         }
@@ -504,7 +613,7 @@ private suspend fun fetchLatestGithubRelease(owner: String): ReleaseLookupState 
                     apkName = name
                     apkUrl = asset.optString("browser_download_url", "").takeIf { it.isNotBlank() }
                     sizeBytes = asset.optLong("size", 0L)
-                    break
+                    if (!name.endsWith("-latest.apk")) break
                 }
             }
         }
@@ -517,13 +626,14 @@ private suspend fun fetchLatestGithubRelease(owner: String): ReleaseLookupState 
         ReleaseLookupState.Loaded(
             tagName = tagName,
             apkName = apkName,
-            apkDownloadUrl = apkUrl,
+            apkDownloadUrl = apkUrl ?: fallbackDirectUrl,
             releasePageUrl = htmlUrl,
             fileSizeLabel = sizeLabel
         )
     } catch (e: Exception) {
         ReleaseLookupState.Error(
             message = "Unable to check GitHub Releases offline or network unavailable (${e.localizedMessage ?: "error"}).",
+            fallbackDirectApkUrl = fallbackDirectUrl,
             fallbackReleasesUrl = fallbackUrl
         )
     }

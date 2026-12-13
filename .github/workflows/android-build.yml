@@ -127,7 +127,9 @@ jobs:
 
           APK_NAME="HolyBible-Sinhala-English-v${{ steps.meta.outputs.version_name }}.apk"
           APK_DEST="release/${APK_NAME}"
+          LATEST_APK_DEST="release/HolyBible-Sinhala-English-latest.apk"
           cp "$APK_SOURCE" "$APK_DEST"
+          cp "$APK_SOURCE" "$LATEST_APK_DEST"
 
           # Verify APK v1/v2/v3 signature with Android SDK apksigner
           APKSIGNER=$(find "${ANDROID_HOME}/build-tools" -name "apksigner" | sort -V | tail -n 1)
@@ -143,6 +145,7 @@ jobs:
           SIZE_MB=$(awk "BEGIN {printf \"%.2f\", ${SIZE_BYTES}/1048576}")
 
           echo "apk_path=${APK_DEST}" >> "$GITHUB_OUTPUT"
+          echo "latest_apk_path=${LATEST_APK_DEST}" >> "$GITHUB_OUTPUT"
           echo "sha_path=${APK_DEST}.sha256" >> "$GITHUB_OUTPUT"
           echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
           echo "size_mb=${SIZE_MB}" >> "$GITHUB_OUTPUT"
@@ -174,6 +177,10 @@ jobs:
 
             Offline-first bilingual Android Bible (Sinhala SROV & English KJV — all 66 books), **JESUS CHRIST – යේසුස් වහන්සේ** stories & Words of Jesus, Audio Bible, Daily Devotionals, Reading Plans, and optional Google Cloud Sync.
 
+            ### Direct APK Download Links
+            - **This Release (`v${{ steps.meta.outputs.version_name }}`):** https://github.com/${{ github.repository }}/releases/download/${{ steps.meta.outputs.tag_name }}/${{ steps.pkg.outputs.apk_name }}
+            - **Always Latest Release APK:** https://github.com/${{ github.repository }}/releases/latest/download/HolyBible-Sinhala-English-latest.apk
+
             ### APK Details
             - **APK File:** `${{ steps.pkg.outputs.apk_name }}`
             - **Version:** `v${{ steps.meta.outputs.version_name }}` (code `${{ steps.meta.outputs.version_code }}`)
@@ -181,13 +188,11 @@ jobs:
             - **Minimum Android:** Android 7.0+ (API 24 — supports Android 8.0 and newer)
             - **SHA-256:** `${{ steps.pkg.outputs.sha256 }}`
 
-            ### Direct Download
-            Tap **`${{ steps.pkg.outputs.apk_name }}`** under **Assets** below to download and install directly on Android.
-
             ---
             Created & Designed by **Visual Wizardry Studio** | © Visual Wizardry Studio
           files: |
             ${{ steps.pkg.outputs.apk_path }}
+            ${{ steps.pkg.outputs.latest_apk_path }}
             ${{ steps.pkg.outputs.sha_path }}
 
       - name: Write Build Status Summary
@@ -205,6 +210,8 @@ jobs:
               echo "- **SHA-256:** \`${{ steps.pkg.outputs.sha256 }}\`"
               if [[ "${{ steps.meta.outputs.should_release }}" == "true" ]]; then
                 echo "- **GitHub Release:** Published tag \`${{ steps.meta.outputs.tag_name }}\`"
+                echo "- **Direct APK Link:** https://github.com/${{ github.repository }}/releases/download/${{ steps.meta.outputs.tag_name }}/${{ steps.pkg.outputs.apk_name }}"
+                echo "- **Latest APK Link:** https://github.com/${{ github.repository }}/releases/latest/download/HolyBible-Sinhala-English-latest.apk"
               fi
             else
               echo "- **Status:** ❌ Build Failed — expand the failed step above for detailed Gradle or signing diagnostics."

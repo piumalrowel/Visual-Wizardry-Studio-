@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Holy Bible</string>
+    <string name="github_repo_owner" translatable="false"></string>
+    <string name="github_repo_name" translatable="false">holy-bible-sinhala-english</string>
 </resources>

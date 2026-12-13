@@ -470,11 +470,11 @@
       function setUnconfiguredState() {
         versionEl.textContent = "Set GitHub Username";
         sizeEl.textContent = "Awaiting Repo Owner";
-        repoDisplayEl.textContent = "Enter your GitHub username below to connect live GitHub Releases";
+        repoDisplayEl.textContent = "Enter your GitHub username below to generate your live GitHub APK download link";
         downloadBtn.href = "#repo-form";
         allReleasesBtn.href = "#repo-form";
         statusEl.className = "status-note warn";
-        statusEl.textContent = "Tip: Once hosted on GitHub Pages (<username>.github.io/" + REPO_NAME + "), this page detects your repository automatically.";
+        statusEl.textContent = "Direct link pattern: https://github.com/<username>/" + REPO_NAME + "/releases/latest/download/HolyBible-Sinhala-English-latest.apk";
       }
 
       async function loadLatestRelease(owner) {
@@ -485,11 +485,11 @@
         ownerInput.value = owner;
         const repoSlug = owner + "/" + REPO_NAME;
         const releasesPageUrl = "https://github.com/" + repoSlug + "/releases";
-        const latestReleasePageUrl = "https://github.com/" + repoSlug + "/releases/latest";
+        const permanentDirectApkUrl = "https://github.com/" + repoSlug + "/releases/latest/download/HolyBible-Sinhala-English-latest.apk";
 
         repoDisplayEl.textContent = repoSlug;
         allReleasesBtn.href = releasesPageUrl;
-        downloadBtn.href = latestReleasePageUrl;
+        downloadBtn.href = permanentDirectApkUrl;
         versionEl.textContent = "Loading...";
         sizeEl.textContent = "Loading...";
         statusEl.className = "status-note warn";
@@ -503,7 +503,10 @@
             throw new Error("GitHub API returned " + resp.status);
           }
           const release = await resp.json();
-          const apkAsset = (release.assets || []).find(function (a) {
+          const assets = release.assets || [];
+          const apkAsset = assets.find(function (a) {
+            return a.name && a.name.toLowerCase().endsWith(".apk") && !a.name.endsWith("-latest.apk");
+          }) || assets.find(function (a) {
             return a.name && a.name.toLowerCase().endsWith(".apk");
           });
 
@@ -513,17 +516,17 @@
             downloadBtn.textContent = "Download APK (" + (release.tag_name || "Latest") + ")";
             sizeEl.textContent = (apkAsset.size / 1048576).toFixed(2) + " MB";
             statusEl.className = "status-note";
-            statusEl.textContent = "Verified GitHub Release asset ready: " + apkAsset.name;
+            statusEl.textContent = "Direct GitHub APK ready: " + apkAsset.name;
           } else {
             sizeEl.textContent = "See GitHub Releases";
-            downloadBtn.href = release.html_url || latestReleasePageUrl;
+            downloadBtn.href = release.html_url || releasesPageUrl;
             statusEl.className = "status-note warn";
             statusEl.textContent = "Release found, but no .apk asset was attached yet. Check GitHub Actions.";
           }
         } catch (err) {
           versionEl.textContent = "Not Published Yet";
           sizeEl.textContent = "Pending Build";
-          downloadBtn.href = releasesPageUrl;
+          downloadBtn.href = permanentDirectApkUrl;
           statusEl.className = "status-note warn";
           statusEl.textContent = "No published GitHub Release found yet for " + repoSlug + ". Run the Android Build workflow or push tag v1.1.0 first.";
         }

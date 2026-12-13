@@ -346,6 +346,13 @@ class BibleMainViewModel(
         }
     }
 
+    fun setCustomApkUrl(url: String) {
+        viewModelScope.launch {
+            prefsRepo.setCustomApkUrl(url)
+            _statusMessage.value = "GitHub APK download link saved"
+        }
+    }
+
     fun toggleFavorite(verse: BibleVerse) {
         viewModelScope.launch {
             val key = verse.verseKey

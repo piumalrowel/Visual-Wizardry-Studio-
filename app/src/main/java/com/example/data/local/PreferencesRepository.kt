@@ -21,7 +21,8 @@ data class UserSettings(
     val themeMode: ThemeMode = ThemeMode.DARK,
     val lastBookNumber: Int = 43,
     val lastChapter: Int = 3,
-    val githubOwner: String = ""
+    val githubOwner: String = "",
+    val customApkUrl: String = ""
 )
 
 class PreferencesRepository(private val context: Context) {
@@ -33,6 +34,7 @@ class PreferencesRepository(private val context: Context) {
         val LAST_BOOK = intPreferencesKey("last_book")
         val LAST_CHAPTER = intPreferencesKey("last_chapter")
         val GITHUB_OWNER = stringPreferencesKey("github_owner")
+        val CUSTOM_APK_URL = stringPreferencesKey("custom_apk_url")
     }
 
     val settingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -42,7 +44,8 @@ class PreferencesRepository(private val context: Context) {
             themeMode = ThemeMode.fromCode(prefs[Keys.THEME_MODE] ?: ThemeMode.DARK.code),
             lastBookNumber = (prefs[Keys.LAST_BOOK] ?: 43).coerceIn(1, 66),
             lastChapter = (prefs[Keys.LAST_CHAPTER] ?: 3).coerceAtLeast(1),
-            githubOwner = prefs[Keys.GITHUB_OWNER].orEmpty()
+            githubOwner = prefs[Keys.GITHUB_OWNER].orEmpty(),
+            customApkUrl = prefs[Keys.CUSTOM_APK_URL].orEmpty()
         )
     }
 
@@ -68,6 +71,12 @@ class PreferencesRepository(private val context: Context) {
     suspend fun setGithubOwner(owner: String) {
         context.dataStore.edit {
             it[Keys.GITHUB_OWNER] = owner.trim().removePrefix("@")
+        }
+    }
+
+    suspend fun setCustomApkUrl(url: String) {
+        context.dataStore.edit {
+            it[Keys.CUSTOM_APK_URL] = url.trim()
         }
     }
 }

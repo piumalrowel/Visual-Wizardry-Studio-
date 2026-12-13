@@ -588,7 +588,11 @@ private fun HolyBibleMainShell(
                             DownloadScreen(
                                 language = settings.language,
                                 githubOwner = settings.githubOwner,
+                                customApkUrl = settings.customApkUrl,
                                 onSaveGithubOwner = viewModel::setGithubOwner,
+                                onSaveCustomApkUrl = viewModel::setCustomApkUrl,
+                                onCopyText = ::copyTextToClipboard,
+                                onShareText = ::shareText,
                                 onBack = { navController.popBackStack() }
                             )
                         }

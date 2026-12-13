@@ -43,13 +43,14 @@
 
 ---
 
-## Latest Release Download
+## Latest Release & Direct APK Download Link
 
-- **Latest GitHub Release:** `https://github.com/<YOUR_GITHUB_USERNAME>/holy-bible-sinhala-english/releases/latest`
+- **Direct APK Download (Always Latest):** `https://github.com/<YOUR_GITHUB_USERNAME>/holy-bible-sinhala-english/releases/latest/download/HolyBible-Sinhala-English-latest.apk`
+- **Latest GitHub Release Page:** `https://github.com/<YOUR_GITHUB_USERNAME>/holy-bible-sinhala-english/releases/latest`
 - **All Versions Archive:** `https://github.com/<YOUR_GITHUB_USERNAME>/holy-bible-sinhala-english/releases`
 - **GitHub Pages Download Page:** `https://<YOUR_GITHUB_USERNAME>.github.io/holy-bible-sinhala-english/`
 
-*(Replace `<YOUR_GITHUB_USERNAME>` with your GitHub username after creating the repository and publishing your first release tag.)*
+*(Replace `<YOUR_GITHUB_USERNAME>` with your GitHub username — or set `github_repo_owner` in `app/src/main/res/values/strings.xml` — after creating the repository and publishing your first release tag `v1.1.0`.)*
 
 ---
 
