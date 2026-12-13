@@ -77,7 +77,12 @@ jobs:
           echo "should_release=${SHOULD_RELEASE}" >> "$GITHUB_OUTPUT"
 
       - name: Run Android unit tests
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
+        run: |
+          if [[ ! -f debug.keystore ]]; then
+            keytool -genkeypair -noprompt -keystore debug.keystore -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 1 -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          ./gradlew :app:testDebugUnitTest --stacktrace
+          rm -f debug.keystore
 
       - name: Validate Android signing secrets
         id: check_secrets

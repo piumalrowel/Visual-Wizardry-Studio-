@@ -85,7 +85,8 @@ fun HomeScreen(
     onOpenReadingPlans: () -> Unit,
     onOpenBookPicker: () -> Unit,
     onOpenJesusChrist: (initialTab: Int) -> Unit,
-    onOpenAbout: () -> Unit
+    onOpenAbout: () -> Unit,
+    onOpenDownload: () -> Unit
 ) {
     val lang = settings.language
     val (prompt, verse) = dailyVerse
@@ -578,6 +579,48 @@ fun HomeScreen(
                                 .fillMaxWidth()
                                 .height(6.dp)
                                 .clip(RoundedCornerShape(50))
+                        )
+                    }
+                }
+            }
+
+            item {
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onOpenDownload)
+                        .testTag("home_download_apk_card")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (lang == BibleLanguage.SINHALA) "Android APK බාගත කිරීම" else "Android APK & GitHub Releases",
+                                style = MaterialTheme.typography.titleSmall.copy(fontFamily = uiFontFor(lang)),
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = if (lang == BibleLanguage.SINHALA) {
+                                    "නවතම අනුවාදය සහ GitHub සබැඳිය බලන්න"
+                                } else {
+                                    "Get the latest signed APK & share download link"
+                                },
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = uiFontFor(lang)),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = "Open APK Download page",
+                            tint = MaterialTheme.colorScheme.primary
                         )
                     }
                 }

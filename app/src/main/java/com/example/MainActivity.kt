@@ -400,7 +400,8 @@ private fun HolyBibleMainShell(
                                 onOpenJesusChrist = { tab ->
                                     navController.navigate(AppRoutes.jesusChristRoute(tab))
                                 },
-                                onOpenAbout = { navController.navigate(AppRoutes.ABOUT) }
+                                onOpenAbout = { navController.navigate(AppRoutes.ABOUT) },
+                                onOpenDownload = { navController.navigate(AppRoutes.DOWNLOAD) }
                             )
                         }
 
