@@ -1,0 +1,151 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLanguage(lang) {
+      return lang is string && lang in ['en', 'si'];
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidVerseLocation(data) {
+      return data.bookNumber is int && data.bookNumber >= 1 && data.bookNumber <= 66 &&
+             data.chapter is int && data.chapter >= 1 && data.chapter <= 150 &&
+             data.verse is int && data.verse >= 0 && data.verse <= 176;
+    }
+
+    function isValidFavoriteVerse(data, userId) {
+      return data.userId == userId &&
+             isValidVerseLocation(data) &&
+             data.verse >= 1 &&
+             isValidLanguage(data.language) &&
+             data.verseText is string && data.verseText.size() >= 1 && data.verseText.size() <= 2000 &&
+             data.reference is string && data.reference.size() >= 1 && data.reference.size() <= 120 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBookmarkItem(data, userId) {
+      return data.userId == userId &&
+             isValidVerseLocation(data) &&
+             isValidLanguage(data.language) &&
+             data.reference is string && data.reference.size() >= 1 && data.reference.size() <= 120 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidVerseHighlight(data, userId) {
+      return data.userId == userId &&
+             isValidVerseLocation(data) &&
+             data.verse >= 1 &&
+             data.colorName is string && data.colorName in ['GOLD', 'SAPPHIRE', 'EMERALD', 'ROSE'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidReadingProgress(data, userId) {
+      return data.userId == userId &&
+             data.kind is string && data.kind in ['LAST_READ', 'PLAN'] &&
+             isValidVerseLocation(data) &&
+             data.completedDays is int && data.completedDays >= 0 && data.completedDays <= 366 &&
+             (!('planId' in data) || (data.planId is string && data.planId.size() <= 64)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId}/favorites/{verseKey} {
+      allow get: if isOwner(userId) && isValidId(verseKey);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(verseKey) &&
+                       incoming().keys().hasAll(['userId', 'bookNumber', 'chapter', 'verse', 'language', 'verseText', 'reference', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'bookNumber', 'chapter', 'verse', 'language', 'verseText', 'reference', 'createdAt', 'updatedAt']) &&
+                       isValidFavoriteVerse(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(verseKey) &&
+                       isValidFavoriteVerse(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['language', 'verseText', 'reference', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(verseKey);
+    }
+
+    match /users/{userId}/bookmarks/{bookmarkId} {
+      allow get: if isOwner(userId) && isValidId(bookmarkId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(bookmarkId) &&
+                       incoming().keys().hasAll(['userId', 'bookNumber', 'chapter', 'verse', 'language', 'reference', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'bookNumber', 'chapter', 'verse', 'language', 'note', 'reference', 'createdAt', 'updatedAt']) &&
+                       isValidBookmarkItem(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(bookmarkId) &&
+                       isValidBookmarkItem(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['verse', 'language', 'note', 'reference', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(bookmarkId);
+    }
+
+    match /users/{userId}/highlights/{verseKey} {
+      allow get: if isOwner(userId) && isValidId(verseKey);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(verseKey) &&
+                       incoming().keys().hasAll(['userId', 'bookNumber', 'chapter', 'verse', 'colorName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'bookNumber', 'chapter', 'verse', 'colorName', 'createdAt', 'updatedAt']) &&
+                       isValidVerseHighlight(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(verseKey) &&
+                       isValidVerseHighlight(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['colorName', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(verseKey);
+    }
+
+    match /users/{userId}/reading_progress/{progressId} {
+      allow get: if isOwner(userId) && isValidId(progressId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(progressId) &&
+                       incoming().keys().hasAll(['userId', 'kind', 'bookNumber', 'chapter', 'verse', 'completedDays', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'kind', 'bookNumber', 'chapter', 'verse', 'completedDays', 'planId', 'createdAt', 'updatedAt']) &&
+                       isValidReadingProgress(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(progressId) &&
+                       isValidReadingProgress(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['bookNumber', 'chapter', 'verse', 'completedDays', 'planId', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(progressId);
+    }
+  }
+}

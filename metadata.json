@@ -1,0 +1,6 @@
+{
+  "name": "Holy Bible",
+  "description": "Holy Bible – Word of God: Bilingual Sinhala & English (KJV) Bible with offline reading, daily devotionals, reading plans, and audio Bible.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

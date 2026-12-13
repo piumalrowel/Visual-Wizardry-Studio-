@@ -1,0 +1,88 @@
+{
+  "entities": {
+    "FavoriteVerse": {
+      "title": "FavoriteVerse",
+      "description": "A user's favorited Bible verse.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "bookNumber": { "type": "integer", "description": "Book number (1-66)" },
+        "chapter": { "type": "integer", "description": "Chapter number" },
+        "verse": { "type": "integer", "description": "Verse number" },
+        "language": { "type": "string", "enum": ["en", "si"] },
+        "verseText": { "type": "string", "description": "Verse text snapshot" },
+        "reference": { "type": "string", "description": "Formatted Bible reference" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "bookNumber", "chapter", "verse", "language", "verseText", "reference", "createdAt", "updatedAt"]
+    },
+    "BookmarkItem": {
+      "title": "BookmarkItem",
+      "description": "A user's bookmarked chapter or verse.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "bookNumber": { "type": "integer", "description": "Book number (1-66)" },
+        "chapter": { "type": "integer", "description": "Chapter number" },
+        "verse": { "type": "integer", "description": "Verse number (0 for chapter bookmark)" },
+        "language": { "type": "string", "enum": ["en", "si"] },
+        "note": { "type": "string", "description": "Optional short personal note" },
+        "reference": { "type": "string", "description": "Formatted Bible reference" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "bookNumber", "chapter", "verse", "language", "reference", "createdAt", "updatedAt"]
+    },
+    "VerseHighlight": {
+      "title": "VerseHighlight",
+      "description": "A color-highlighted Bible verse.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "bookNumber": { "type": "integer", "description": "Book number (1-66)" },
+        "chapter": { "type": "integer", "description": "Chapter number" },
+        "verse": { "type": "integer", "description": "Verse number" },
+        "colorName": { "type": "string", "enum": ["GOLD", "SAPPHIRE", "EMERALD", "ROSE"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "bookNumber", "chapter", "verse", "colorName", "createdAt", "updatedAt"]
+    },
+    "ReadingProgress": {
+      "title": "ReadingProgress",
+      "description": "Tracks last read chapter or reading plan progress.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "kind": { "type": "string", "enum": ["LAST_READ", "PLAN"] },
+        "bookNumber": { "type": "integer", "description": "Book number (1-66)" },
+        "chapter": { "type": "integer", "description": "Chapter number" },
+        "verse": { "type": "integer", "description": "Verse number" },
+        "completedDays": { "type": "integer", "description": "Number of completed reading plan days" },
+        "planId": { "type": "string", "description": "Optional reading plan identifier" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "kind", "bookNumber", "chapter", "verse", "completedDays", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/favorites/{verseKey}": {
+      "schema": { "$ref": "#/entities/FavoriteVerse" },
+      "description": "User's favorite Bible verses"
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/BookmarkItem" },
+      "description": "User's Bible bookmarks"
+    },
+    "/users/{userId}/highlights/{verseKey}": {
+      "schema": { "$ref": "#/entities/VerseHighlight" },
+      "description": "User's Bible verse highlights"
+    },
+    "/users/{userId}/reading_progress/{progressId}": {
+      "schema": { "$ref": "#/entities/ReadingProgress" },
+      "description": "User's reading position and reading plan progress"
+    }
+  }
+}
